@@ -6,7 +6,9 @@ from fastapi import HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ..models import (Account, Category, ItemCondition, Listing, PurchaseRequest, RequestStatus, Role, SaleStatus)
+from ..models import (Account, Category, ItemCondition, Listing, NotificationType, PurchaseRequest,
+                      RequestStatus, Role, SaleStatus)
+from ..observers import NotificationEvent, marketplace_events
 
 
 def _not_found() -> HTTPException:
@@ -32,6 +34,12 @@ def _close_pending(db: Session, listing: Listing) -> None:
     for r in db.scalars(select(PurchaseRequest).where(
             PurchaseRequest.listing_id == listing.id, PurchaseRequest.status == RequestStatus.PENDING)):
         r.close()
+        marketplace_events.notify(db, NotificationEvent(
+            account_id=r.buyer_id,
+            event_type=NotificationType.REQUEST_CLOSED,
+            message=f'Your request for "{listing.title}" was closed because the item is no longer available.',
+            link=f"/listing/{listing.id}",
+        ))
 
 
 # ---------------- FR2 Listings ----------------
@@ -114,6 +122,12 @@ def submit_request(db: Session, buyer: Account, listing_id: int) -> PurchaseRequ
         raise HTTPException(409, "You already have a pending request for this item")
     request = PurchaseRequest(listing=listing, buyer=buyer, status=RequestStatus.PENDING)
     db.add(request)
+    marketplace_events.notify(db, NotificationEvent(
+        account_id=listing.seller_id,
+        event_type=NotificationType.PURCHASE_REQUEST,
+        message=f'New purchase request for "{listing.title}".',
+        link=f"/listing/{listing.id}",
+    ))
     db.commit()
     return request
 
@@ -147,6 +161,12 @@ def _request_for_seller(db: Session, seller: Account, request_id: int) -> Purcha
 def decline_request(db: Session, seller: Account, request_id: int) -> PurchaseRequest:
     request = _request_for_seller(db, seller, request_id)
     request.decline()
+    marketplace_events.notify(db, NotificationEvent(
+        account_id=request.buyer_id,
+        event_type=NotificationType.REQUEST_DECLINED,
+        message=f'Your request for "{request.listing.title}" was declined.',
+        link=f"/listing/{request.listing_id}",
+    ))
     db.commit()
     return request
 
@@ -159,6 +179,12 @@ def accept_request(db: Session, seller: Account, request_id: int) -> PurchaseReq
     request.accept()
     db.flush()
     _close_pending(db, request.listing)
+    marketplace_events.notify(db, NotificationEvent(
+        account_id=request.buyer_id,
+        event_type=NotificationType.REQUEST_ACCEPTED,
+        message=f'Your request for "{request.listing.title}" was accepted.',
+        link=f"/listing/{request.listing_id}",
+    ))
     db.commit()
     return request
 
@@ -168,5 +194,11 @@ def complete_sale(db: Session, seller: Account, request_id: int) -> PurchaseRequ
     request = _request_for_seller(db, seller, request_id)
     request.complete()
     request.listing.mark_sold()
+    marketplace_events.notify(db, NotificationEvent(
+        account_id=request.buyer_id,
+        event_type=NotificationType.SALE_COMPLETED,
+        message=f'The sale of "{request.listing.title}" was marked complete.',
+        link=f"/listing/{request.listing_id}",
+    ))
     db.commit()
     return request

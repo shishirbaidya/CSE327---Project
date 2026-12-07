@@ -47,6 +47,17 @@ class Resolution(str, enum.Enum):
     HIDDEN = "HIDDEN"
 
 
+class NotificationType(str, enum.Enum):
+    PURCHASE_REQUEST = "PURCHASE_REQUEST"
+    REQUEST_ACCEPTED = "REQUEST_ACCEPTED"
+    REQUEST_DECLINED = "REQUEST_DECLINED"
+    REQUEST_CLOSED = "REQUEST_CLOSED"
+    SALE_COMPLETED = "SALE_COMPLETED"
+    MESSAGE_RECEIVED = "MESSAGE_RECEIVED"
+    REPORT_RECEIVED = "REPORT_RECEIVED"
+    REPORT_REVIEWED = "REPORT_REVIEWED"
+
+
 def enum_col(e):
     return Enum(e, native_enum=False, length=20)   # stored as readable text in PostgreSQL
 
@@ -192,3 +203,17 @@ class Report(Base):
         self.reviewer, self.resolution = admin, decision
         if decision == Resolution.HIDDEN:
             self.listing.hidden = True
+
+
+class Notification(Base):
+    """A persisted in-app notification created by an Observer of marketplace events."""
+    __tablename__ = "notification"
+    id: Mapped[int] = mapped_column("notification_id", primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("account.account_id"), index=True)
+    event_type: Mapped[NotificationType] = mapped_column(enum_col(NotificationType))
+    message: Mapped[str] = mapped_column(String(300))
+    link: Mapped[str] = mapped_column(String(300))
+    is_read: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+    account: Mapped[Account] = relationship()

@@ -13,7 +13,7 @@ from . import models  # noqa: F401  (importing registers the tables)
 from .config import settings
 from .database import Base, SessionLocal, engine
 from .errors import DomainError
-from .routers import admin, auth, community, listings, requests
+from .routers import admin, auth, community, listings, notifications, requests
 from .seed import seed_if_empty
 
 Path(settings.upload_dir).mkdir(exist_ok=True)
@@ -29,7 +29,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="UniTrade API", lifespan=lifespan)
 
-for r in (auth.router, listings.router, requests.router, community.router, admin.router):
+for r in (auth.router, listings.router, requests.router, community.router, admin.router, notifications.router):
     app.include_router(r)
 
 # Uploaded photos are served as /uploads/<file>; the database stores only that path.

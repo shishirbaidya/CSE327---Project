@@ -4,7 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
-from .models import ItemCondition, RequestStatus, Resolution, Role, SaleStatus
+from .models import ItemCondition, NotificationType, RequestStatus, Resolution, Role, SaleStatus
 
 
 class Camel(BaseModel):
@@ -85,3 +85,11 @@ class ReportOut(Camel):
     reporter: AccountOut
     reason: str
     resolution: Resolution
+
+class NotificationOut(Camel):
+    id: int
+    event_type: NotificationType
+    message: str
+    link: str
+    is_read: bool
+    created_at: datetime
