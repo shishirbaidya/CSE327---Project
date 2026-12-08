@@ -9,56 +9,53 @@ export default function Auth() {
   const nav = useNavigate();
   const [mode, setMode] = useState('login');
   const [f, setF] = useState({ email: '', password: '', displayName: '' });
-  const [token, setToken] = useState('');
-  const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const chooseMode = (nextMode) => { setMode(nextMode); setErr(''); };
 
   const run = (fn) => async (e) => {
-    e.preventDefault(); setErr(''); setMsg('');
+    e.preventDefault(); setErr('');
     try { await fn(); } catch (x) { setErr(x.message); }
   };
 
   const submitLogin = run(async () => { await login(f.email, f.password); nav('/'); });
   const submitRegister = run(async () => {
-    const r = await api('/auth/register', { method: 'POST', body: f });
-    setToken(r.verificationToken); setMsg(r.message); setMode('login');
-  });
-  const verify = run(async () => {
-    const r = await api('/auth/verify', { method: 'POST', body: { token } });
-    setMsg(r.message); setToken(''); await refresh();
+    await api('/auth/register', { method: 'POST', body: f });
+    await login(f.email, f.password);
+    nav('/');
   });
 
   return (
-    <section className="card narrow">
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={mode === 'login'} onClick={() => setMode('login')}>Sign in</button>
-        <button role="tab" aria-selected={mode === 'register'} onClick={() => setMode('register')}>Create account</button>
+    <section className="auth-layout">
+      <div className="auth-intro">
+        <p className="eyebrow">North South University</p>
+        <h1>Make campus essentials go further.</h1>
+        <p>Sign in to pick up where you left off, or create an account to trade with fellow students.</p>
       </div>
 
-      <form onSubmit={mode === 'login' ? submitLogin : submitRegister}>
-        {mode === 'register' && <>
-          <label htmlFor="dn">Display name</label>
-          <input id="dn" value={f.displayName} onChange={set('displayName')} required />
-        </>}
-        <label htmlFor="em">University email</label>
-        <input id="em" type="email" placeholder="you@northsouth.edu" value={f.email} onChange={set('email')} required />
-        <label htmlFor="pw">Password</label>
-        <input id="pw" type="password" minLength={6} value={f.password} onChange={set('password')} required />
-        <button className="primary">{mode === 'login' ? 'Sign in' : 'Create account'}</button>
-      </form>
+      <div className="auth-card">
+        <div className="auth-switch" aria-label="Account options">
+          <button type="button" aria-pressed={mode === 'login'} onClick={() => chooseMode('login')}>Sign in</button>
+          <button type="button" aria-pressed={mode === 'register'} onClick={() => chooseMode('register')}>Create account</button>
+        </div>
 
-      {token && (
-        <form onSubmit={verify} className="note">
-          <p>Demo mode: this is the verification code a real system would email you.</p>
-          <label htmlFor="tk">Verification code</label>
-          <input id="tk" value={token} onChange={(e) => setToken(e.target.value)} />
-          <button className="primary">Verify email</button>
+        <h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
+        <p className="auth-subtitle">{mode === 'login' ? 'Sign in with your North South University email.' : 'A few details to get started.'}</p>
+
+        <form className="auth-form" onSubmit={mode === 'login' ? submitLogin : submitRegister}>
+          {mode === 'register' && <>
+            <label htmlFor="dn">Display name</label>
+            <input id="dn" autoComplete="name" value={f.displayName} onChange={set('displayName')} required />
+          </>}
+          <label htmlFor="em">University email</label>
+          <input id="em" type="email" autoComplete="email" placeholder="you@northsouth.edu" value={f.email} onChange={set('email')} required />
+          <label htmlFor="pw">Password</label>
+          <input id="pw" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={6} value={f.password} onChange={set('password')} required />
+          <button className="primary form-submit" type="submit">{mode === 'login' ? 'Sign in' : 'Create account'}</button>
         </form>
-      )}
-      {msg && <p className="ok" role="status">{msg}</p>}
-      {err && <p className="error" role="alert">{err}</p>}
-      {mode === 'login' && <p className="hint">Demo accounts: alice@northsouth.edu / alice123, bob@northsouth.edu / bob123, admin@northsouth.edu / admin123</p>}
+
+        {err && <p className="error" role="alert">{err}</p>}
+      </div>
     </section>
   );
 }

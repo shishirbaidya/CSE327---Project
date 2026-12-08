@@ -1,5 +1,6 @@
 """Password hashing, login tokens (JWT) and the permission checks used by every protected endpoint."""
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 import bcrypt
 import jwt
@@ -25,7 +26,7 @@ def create_token(account_id: int) -> str:
 
 
 # ---- FastAPI dependencies: each endpoint states the permission it needs in its signature ----
-def optional_user(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> Account | None:
+def optional_user(authorization: Optional[str] = Header(default=None), db: Session = Depends(get_db)) -> Optional[Account]:
     """Visitor -> None. Signed-in student -> Account. The browser sends 'Authorization: Bearer <token>'."""
     if not authorization or not authorization.startswith("Bearer "):
         return None
@@ -36,7 +37,7 @@ def optional_user(authorization: str | None = Header(default=None), db: Session 
     return db.get(Account, int(data["sub"]))
 
 
-def current_user(user: Account | None = Depends(optional_user)) -> Account:
+def current_user(user: Optional[Account] = Depends(optional_user)) -> Account:
     if user is None:
         raise HTTPException(401, "Please sign in")
     return user

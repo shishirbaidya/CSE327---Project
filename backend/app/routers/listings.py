@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy import select
@@ -20,8 +21,8 @@ def categories(db: Session = Depends(get_db)):
 
 
 @router.get("/listings", response_model=list[ListingOut])
-def search(q: str | None = None, categoryId: int | None = None, min: Decimal | None = None,
-           max: Decimal | None = None, condition: ItemCondition | None = None, db: Session = Depends(get_db)):
+def search(q: Optional[str] = None, categoryId: Optional[int] = None, min: Optional[Decimal] = None,
+           max: Optional[Decimal] = None, condition: Optional[ItemCondition] = None, db: Session = Depends(get_db)):
     """Public: visitors can browse (FR3)."""
     return trade_service.search(db, q, categoryId, min, max, condition)
 
@@ -32,7 +33,7 @@ def mine(user: Account = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @router.get("/listings/{listing_id}", response_model=ListingOut)
-def get_one(listing_id: int, viewer: Account | None = Depends(optional_user), db: Session = Depends(get_db)):
+def get_one(listing_id: int, viewer: Optional[Account] = Depends(optional_user), db: Session = Depends(get_db)):
     return trade_service.get_listing(db, listing_id, viewer)
 
 

@@ -1,6 +1,4 @@
-#!/bin/sh
-'''exec' "/Users/shishir/Desktop/unitrade 2/backend/.venv/bin/python3.12" "$0" "$@"
-' '''
+#!/Users/shishir/Documents/cse327/CSE327---Project/backend/.venv/bin/python
 import sys
 from uvicorn.main import main
 if __name__ == '__main__':

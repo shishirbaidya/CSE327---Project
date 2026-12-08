@@ -2,6 +2,7 @@
 import enum
 from datetime import datetime, timezone
 from decimal import Decimal
+from typing import Optional
 
 from sqlalchemy import Enum, ForeignKey, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -70,7 +71,7 @@ class Account(Base):
     display_name: Mapped[str] = mapped_column(String(100))
     email_verified: Mapped[bool] = mapped_column(default=False)
     role: Mapped[Role] = mapped_column(enum_col(Role), default=Role.STUDENT)
-    verification_token: Mapped[str | None] = mapped_column(String(64))
+    verification_token: Mapped[Optional[str]] = mapped_column(String(64))
 
     @property
     def can_trade(self) -> bool:      # class diagram: Account.canTrade()
@@ -90,7 +91,7 @@ class Listing(Base):
     seller_id: Mapped[int] = mapped_column(ForeignKey("account.account_id"))
     category_id: Mapped[int] = mapped_column(ForeignKey("category.category_id"))
     title: Mapped[str] = mapped_column(String(200))
-    description: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[Optional[str]] = mapped_column(Text)
     asking_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     item_condition: Mapped[ItemCondition] = mapped_column(enum_col(ItemCondition))
     sale_status: Mapped[SaleStatus] = mapped_column(enum_col(SaleStatus), default=SaleStatus.AVAILABLE)
@@ -187,13 +188,13 @@ class Report(Base):
     id: Mapped[int] = mapped_column("report_id", primary_key=True)
     listing_id: Mapped[int] = mapped_column(ForeignKey("listing.listing_id"))
     reporter_id: Mapped[int] = mapped_column(ForeignKey("account.account_id"))
-    reviewer_id: Mapped[int | None] = mapped_column(ForeignKey("account.account_id"))   # empty until an admin reviews
+    reviewer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("account.account_id"))   # empty until an admin reviews
     reason: Mapped[str] = mapped_column(Text)
     resolution: Mapped[Resolution] = mapped_column(enum_col(Resolution), default=Resolution.OPEN)
 
     listing: Mapped[Listing] = relationship()
     reporter: Mapped[Account] = relationship(foreign_keys=[reporter_id])
-    reviewer: Mapped[Account | None] = relationship(foreign_keys=[reviewer_id])
+    reviewer: Mapped[Optional[Account]] = relationship(foreign_keys=[reviewer_id])
 
     def resolve(self, admin: Account, decision: Resolution) -> None:   # class diagram: Report.resolve(admin, decision)
         if self.resolution != Resolution.OPEN:

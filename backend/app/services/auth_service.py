@@ -1,5 +1,4 @@
-"""FR1 Accounts: register, verify email, log in."""
-import uuid
+"""FR1 Accounts: register and log in. Email verification will be added separately."""
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -11,25 +10,17 @@ from ..security import create_token, hash_password, verify_password
 
 
 def create_account(db: Session, email: str, password: str, display_name: str,
-                   role: Role = Role.STUDENT, verified: bool = False) -> Account:
+                   role: Role = Role.STUDENT, verified: bool = True) -> Account:
     email = email.strip().lower()
     if not email.endswith("@" + settings.email_domain):
         raise HTTPException(400, f"Use your @{settings.email_domain} university email")
     if db.scalar(select(Account).where(Account.university_email == email)):
         raise HTTPException(409, "This email is already registered")
     account = Account(university_email=email, password_hash=hash_password(password), display_name=display_name.strip(),
-                      role=role, email_verified=verified, verification_token=None if verified else uuid.uuid4().hex)
+                      role=role, email_verified=verified, verification_token=None)
     db.add(account)
     db.commit()
     return account
-
-
-def verify_email(db: Session, token: str) -> None:
-    account = db.scalar(select(Account).where(Account.verification_token == token))
-    if account is None:
-        raise HTTPException(400, "Invalid verification code")
-    account.email_verified, account.verification_token = True, None
-    db.commit()
 
 
 def login(db: Session, email: str, password: str) -> tuple[str, Account]:

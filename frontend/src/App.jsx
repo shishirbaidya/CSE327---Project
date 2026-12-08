@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import Home from './pages/Home.jsx';
@@ -20,27 +21,42 @@ function RequireAuth({ children, admin }) {
 
 export default function App() {
   const { user, logout } = useAuth();
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNav = () => setNavOpen(false);
+
   return (
-    <>
-      <header className="top">
-        <Link to="/" className="brand">
-          <img src="/nsu-logo.png" alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
-          <span>North South <b>UniTrade</b></span>
-        </Link>
-        <nav aria-label="Main">
-          <NavLink to="/" end>Home</NavLink>
-          <NavLink to="/browse">Browse</NavLink>
-          {user && <>
-            <NavLink to="/sell">Sell</NavLink>
-            <NavLink to="/activity">My activity</NavLink>
-            <NavLink to="/messages">Messages</NavLink>
-            {user.role === 'ADMIN' && <NavLink to="/admin">Reports</NavLink>}
-            <button className="link" onClick={logout}>Sign out ({user.displayName})</button>
-          </>}
-          {!user && <NavLink to="/auth">Sign in</NavLink>}
-        </nav>
+    <div className="app-shell">
+      <header className="site-header">
+        <div className="top">
+          <Link to="/" className="brand" onClick={closeNav}>
+            <span className="brand-mark" aria-hidden="true">U</span>
+            <span className="brand-copy"><strong>UniTrade</strong><small>North South University</small></span>
+          </Link>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label={navOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={navOpen}
+            aria-controls="primary-navigation"
+            onClick={() => setNavOpen((open) => !open)}
+          >
+            <span aria-hidden="true">{navOpen ? '×' : '☰'}</span>
+          </button>
+          <nav id="primary-navigation" className={`primary-nav${navOpen ? ' is-open' : ''}`} aria-label="Main navigation">
+            <NavLink to="/" end onClick={closeNav}>Home</NavLink>
+            <NavLink to="/browse" onClick={closeNav}>Browse</NavLink>
+            {user && <>
+              <NavLink to="/sell" onClick={closeNav}>Sell</NavLink>
+              <NavLink to="/activity" onClick={closeNav}>My activity</NavLink>
+              <NavLink to="/messages" onClick={closeNav}>Messages</NavLink>
+              {user.role === 'ADMIN' && <NavLink to="/admin" onClick={closeNav}>Reports</NavLink>}
+              <button className="link" type="button" onClick={() => { logout(); closeNav(); }}>Sign out</button>
+            </>}
+            {!user && <NavLink to="/auth" onClick={closeNav}>Sign in</NavLink>}
+          </nav>
+        </div>
       </header>
-      <main>
+      <main id="main-content">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/browse" element={<Browse />} />
@@ -53,7 +69,6 @@ export default function App() {
           <Route path="/admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
         </Routes>
       </main>
-      <footer className="foot">UniTrade · CSE327 Software Engineering project, North South University · Payment and handover happen in person on campus.</footer>
-    </>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 """Class diagram: TradeService. Listings (FR2), discovery (FR3), requests (FR5) and completion (FR6).
 Each function is ONE database transaction: db.commit() saves listing and request changes together."""
 from decimal import Decimal
+from typing import Optional
 
 from fastapi import HTTPException
 from sqlalchemy import or_, select
@@ -81,8 +82,8 @@ def _apply(db, listing, title, description, price, category_id, condition, image
 
 
 # ---------------- FR3 Discovery ----------------
-def search(db: Session, q: str | None, category_id: int | None, min_price: Decimal | None,
-           max_price: Decimal | None, condition: ItemCondition | None) -> list[Listing]:
+def search(db: Session, q: Optional[str], category_id: Optional[int], min_price: Optional[Decimal],
+           max_price: Optional[Decimal], condition: Optional[ItemCondition]) -> list[Listing]:
     stmt = select(Listing).where(Listing.sale_status == SaleStatus.AVAILABLE, Listing.hidden.is_(False))
     if q:
         stmt = stmt.where(or_(Listing.title.ilike(f"%{q.strip()}%"), Listing.description.ilike(f"%{q.strip()}%")))
@@ -97,7 +98,7 @@ def search(db: Session, q: str | None, category_id: int | None, min_price: Decim
     return list(db.scalars(stmt.order_by(Listing.posted_at.desc())))
 
 
-def get_listing(db: Session, listing_id: int, viewer: Account | None) -> Listing:
+def get_listing(db: Session, listing_id: int, viewer: Optional[Account]) -> Listing:
     """Hidden listings are only visible to their owner and to administrators."""
     listing = db.get(Listing, listing_id)
     if listing is None:
