@@ -1,0 +1,21 @@
+# Secrets and local settings (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Uploaded item photos (user data, not source code)
+backend/uploads/
+
+# Node / React build output
+node_modules/
+dist/
+
+# Editors and macOS
+.DS_Store
+.idea/
+.vscode/
